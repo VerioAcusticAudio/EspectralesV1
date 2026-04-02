@@ -1,0 +1,1499 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Procesos Espectrales — Verio Aplicaciones Didácticas</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  --cream-light: #FDF8F3;
+  --cream: #F5EDE4;
+  --cream-dark: #E8DDD0;
+  --sage-light: #C5D4C0;
+  --sage: #9BB08F;
+  --sage-dark: #7A9A6D;
+  --terracotta-light: #D4847C;
+  --terracotta: #B85C50;
+  --terracotta-dark: #8B3A30;
+  --wood-light: #D4B896;
+  --wood: #A67B5B;
+  --wood-dark: #6B4423;
+  --text-primary: #2C2420;
+  --text-secondary: #5C544D;
+  --text-muted: #8A817A;
+  --border: #D4C8BC;
+  --shadow-sm: 0 1px 3px rgba(44,36,32,0.08);
+  --shadow-md: 0 4px 12px rgba(44,36,32,0.12);
+  --shadow-lg: 0 8px 24px rgba(44,36,32,0.18);
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body {
+  height: 100%;
+  font-family: 'DM Sans', -apple-system, sans-serif;
+  background: var(--cream);
+  color: var(--text-primary);
+  overflow: hidden;
+}
+
+body { display: flex; flex-direction: column; }
+
+.header {
+  background: linear-gradient(135deg, var(--terracotta) 0%, var(--terracotta-dark) 100%);
+  padding: 11px 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: var(--shadow-md);
+  flex-shrink: 0;
+  z-index: 10;
+}
+
+.hdr-left { display: flex; align-items: center; gap: 12px; }
+
+.hdr-icon {
+  width: 34px; height: 34px;
+  background: rgba(255,255,255,0.14);
+  border-radius: var(--radius-sm);
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+
+.hdr-icon svg { width: 18px; height: 18px; stroke: white; }
+
+.hdr-text h1 {
+  font-size: 15px; font-weight: 700;
+  color: var(--cream-light); letter-spacing: -0.2px;
+}
+
+.hdr-text p {
+  font-size: 10.5px; color: rgba(253,248,243,0.72); font-weight: 400;
+}
+
+.hdr-right { display: flex; align-items: center; gap: 10px; }
+
+.vu-strip { display: flex; align-items: flex-end; gap: 2px; height: 18px; }
+
+.vu-bar-el {
+  width: 4px; border-radius: 1px;
+  transition: opacity 0.06s;
+}
+
+.hdr-chip {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px; padding: 3px 9px;
+  background: rgba(255,255,255,0.13);
+  border: 1px solid rgba(255,255,255,0.18);
+  color: var(--cream-light);
+  border-radius: 20px;
+  letter-spacing: 0.3px;
+}
+
+.app-body {
+  display: grid;
+  grid-template-columns: 355px 1fr;
+  flex: 1;
+  overflow: hidden;
+  min-height: 0;
+}
+
+.left-panel {
+  background: var(--cream-light);
+  border-right: 1px solid var(--border);
+  display: flex; flex-direction: column;
+  overflow: hidden;
+}
+
+.tabs-strip {
+  display: flex; gap: 0;
+  padding: 10px 14px 0;
+  border-bottom: 1px solid var(--border);
+  background: var(--cream-light);
+  flex-shrink: 0;
+}
+
+.tab-btn {
+  padding: 8px 15px 9px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 12px; font-weight: 600;
+  color: var(--text-muted);
+  background: none; border: none;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+  transition: color 0.2s, border-color 0.2s;
+  position: relative; bottom: -1px;
+  white-space: nowrap;
+}
+
+.tab-btn.on { color: var(--terracotta); border-bottom-color: var(--terracotta); }
+.tab-btn:hover:not(.on) { color: var(--text-secondary); }
+
+.panel-scroll {
+  flex: 1; overflow-y: auto;
+  padding: 12px 12px 8px;
+  display: flex; flex-direction: column; gap: 10px;
+  min-height: 0;
+}
+
+.panel-scroll::-webkit-scrollbar { width: 3px; }
+.panel-scroll::-webkit-scrollbar-thumb { background: var(--cream-dark); border-radius: 2px; }
+
+.tab-view { display: none; flex-direction: column; gap: 10px; }
+.tab-view.on { display: flex; }
+
+.card {
+  background: white; border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+
+.card-head {
+  padding: 9px 13px;
+  background: var(--cream-light);
+  border-bottom: 1px solid var(--cream-dark);
+  display: flex; align-items: center; gap: 7px;
+}
+
+.card-head svg {
+  width: 13px; height: 13px;
+  stroke: var(--terracotta); flex-shrink: 0;
+}
+
+.card-head h3 {
+  font-size: 11px; font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase; letter-spacing: 0.5px;
+}
+
+.card-body { padding: 13px; display: flex; flex-direction: column; gap: 11px; }
+
+.seg {
+  display: flex; background: var(--cream-dark);
+  border-radius: var(--radius-sm); padding: 3px; gap: 2px;
+}
+
+.seg-btn {
+  flex: 1; padding: 7px 8px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 12px; font-weight: 600;
+  color: var(--text-muted);
+  background: transparent; border: none;
+  border-radius: 4px; cursor: pointer;
+  transition: all 0.18s; text-align: center;
+}
+
+.seg-btn.on {
+  background: white;
+  color: var(--terracotta-dark);
+  box-shadow: var(--shadow-sm);
+}
+
+.field { display: flex; flex-direction: column; gap: 5px; }
+
+.field-top {
+  display: flex; align-items: center;
+  justify-content: space-between;
+  font-size: 10.5px; font-weight: 600;
+  color: var(--text-secondary);
+  text-transform: uppercase; letter-spacing: 0.4px;
+}
+
+.val-pill {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px; font-weight: 500;
+  color: var(--terracotta);
+  background: var(--cream-light);
+  padding: 1px 7px; border-radius: 10px;
+}
+
+.freq-row {
+  display: grid; grid-template-columns: 1fr 80px; gap: 6px;
+}
+
+.freq-row select, .freq-row input,
+.freq-solo input {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px; padding: 7px 9px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--cream-light);
+  color: var(--text-primary);
+  width: 100%; outline: none;
+  transition: all 0.18s;
+  -moz-appearance: textfield;
+}
+
+.freq-row select:focus, .freq-row input:focus,
+.freq-solo input:focus {
+  border-color: var(--sage);
+  background: white;
+  box-shadow: 0 0 0 3px rgba(155,176,143,0.18);
+}
+
+input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+.freq-solo { position: relative; }
+.freq-solo input { padding-right: 34px; }
+.freq-solo .unit {
+  position: absolute; right: 9px; top: 50%;
+  transform: translateY(-50%);
+  font-size: 10px; font-weight: 600;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.stepper {
+  display: flex; align-items: center;
+  background: var(--cream-light);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.step-btn {
+  width: 33px; height: 34px;
+  background: none; border: none;
+  font-size: 18px; line-height: 1;
+  color: var(--text-secondary);
+  cursor: pointer; flex-shrink: 0;
+  transition: all 0.13s;
+  display: flex; align-items: center; justify-content: center;
+  user-select: none;
+}
+
+.step-btn:hover { background: var(--cream-dark); color: var(--terracotta); }
+.step-btn:active { background: var(--terracotta-light); color: white; }
+
+.step-val {
+  flex: 1; text-align: center;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 15px; font-weight: 700;
+  color: var(--text-primary);
+  user-select: none;
+  transition: color 0.15s;
+}
+
+.gain-track {
+  height: 3px; background: var(--cream-dark);
+  border-radius: 2px; position: relative;
+  overflow: hidden; margin-top: 3px;
+}
+
+.gain-fill {
+  position: absolute; top: 0; height: 100%;
+  border-radius: 2px;
+  transition: left 0.12s, width 0.12s;
+}
+
+.q-slider-wrap { display: flex; flex-direction: column; gap: 6px; }
+
+.styled-range {
+  -webkit-appearance: none;
+  width: 100%; height: 5px;
+  background: var(--cream-dark);
+  border-radius: 3px; outline: none;
+  cursor: pointer;
+}
+
+.styled-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 18px; height: 18px;
+  background: linear-gradient(135deg, var(--terracotta-light), var(--terracotta));
+  border-radius: 50%;
+  box-shadow: var(--shadow-sm), 0 0 0 3px rgba(184,92,80,0.12);
+  cursor: grab; transition: transform 0.13s;
+}
+
+.styled-range::-webkit-slider-thumb:active {
+  cursor: grabbing; transform: scale(1.15);
+}
+
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+.two-col .sub-field { display: flex; flex-direction: column; gap: 4px; }
+
+.sub-label {
+  font-size: 10px; font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase; letter-spacing: 0.3px;
+}
+
+.two-col input {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px; padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--cream-light);
+  color: var(--text-primary);
+  width: 100%; outline: none;
+  transition: all 0.18s;
+  -moz-appearance: textfield;
+}
+
+.two-col input::-webkit-inner-spin-button { -webkit-appearance: none; }
+.two-col input:focus {
+  border-color: var(--sage); background: white;
+  box-shadow: 0 0 0 3px rgba(155,176,143,0.18);
+}
+
+.stats-row {
+  display: grid; grid-template-columns: repeat(3,1fr); gap: 7px;
+}
+
+.stat-tile {
+  background: var(--cream-light); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 8px 10px; text-align: center;
+}
+
+.stat-tile .lbl {
+  font-size: 9.5px; font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase; letter-spacing: 0.3px;
+  display: block; margin-bottom: 3px;
+}
+
+.stat-tile .num {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px; font-weight: 700;
+  color: var(--terracotta-dark);
+  transition: color 0.2s;
+}
+
+.tip-box {
+  background: linear-gradient(135deg, rgba(155,176,143,0.12), rgba(155,176,143,0.04));
+  border: 1px solid var(--sage-light);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  font-size: 11px; color: var(--text-secondary);
+  line-height: 1.65;
+}
+
+.tip-box strong {
+  font-size: 11.5px; font-weight: 600;
+  color: var(--sage-dark); display: block; margin-bottom: 3px;
+}
+
+.audio-foot {
+  border-top: 1px solid var(--border);
+  background: var(--cream-light);
+  padding: 12px 12px 13px;
+  flex-shrink: 0;
+  display: flex; flex-direction: column; gap: 9px;
+}
+
+.play-btn {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  width: 100%; padding: 10px 14px;
+  background: linear-gradient(135deg, var(--sage) 0%, var(--sage-dark) 100%);
+  color: white;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px; font-weight: 600;
+  border: none; border-radius: var(--radius-md);
+  cursor: pointer; transition: all 0.2s;
+  box-shadow: var(--shadow-sm);
+  position: relative; overflow: hidden;
+}
+
+.play-btn::after {
+  content: ''; position: absolute; inset: 0;
+  background: rgba(255,255,255,0);
+  transition: background 0.2s;
+}
+
+.play-btn:hover::after { background: rgba(255,255,255,0.08); }
+.play-btn:hover { transform: translateY(-1px); box-shadow: var(--shadow-md); }
+
+.play-btn.active {
+  background: linear-gradient(135deg, var(--terracotta-light), var(--terracotta));
+}
+
+.play-btn svg { width: 15px; height: 15px; flex-shrink: 0; }
+
+@keyframes ring {
+  0%,100% { box-shadow: var(--shadow-sm); }
+  50% { box-shadow: 0 0 0 5px rgba(155,176,143,0.2), var(--shadow-sm); }
+}
+
+.play-btn.active { animation: ring 1.8s ease-in-out infinite; }
+
+.vol-row { display: flex; align-items: center; gap: 9px; }
+
+.vol-lbl {
+  font-size: 10.5px; font-weight: 600;
+  color: var(--text-secondary);
+  min-width: 42px;
+}
+
+.vol-range {
+  flex: 1; -webkit-appearance: none;
+  height: 4px; border-radius: 2px;
+  background: var(--cream-dark); outline: none; cursor: pointer;
+}
+
+.vol-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px; height: 14px;
+  background: var(--sage);
+  border-radius: 50%;
+  box-shadow: var(--shadow-sm);
+  cursor: grab;
+}
+
+.vol-val {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px; font-weight: 500;
+  color: var(--sage-dark);
+  min-width: 32px; text-align: right;
+}
+
+.bypass-row {
+  display: flex; align-items: center; gap: 8px; cursor: pointer;
+}
+
+.tog {
+  position: relative; width: 34px; height: 19px;
+  flex-shrink: 0;
+}
+
+.tog input { opacity: 0; width: 0; height: 0; position: absolute; }
+
+.tog-track {
+  position: absolute; inset: 0;
+  background: var(--cream-dark); border: 1px solid var(--border);
+  border-radius: 10px; transition: all 0.2s;
+}
+
+.tog input:checked + .tog-track {
+  background: var(--sage-dark); border-color: var(--sage-dark);
+}
+
+.tog-track::after {
+  content: ''; position: absolute;
+  left: 2px; top: 50%; transform: translateY(-50%);
+  width: 13px; height: 13px;
+  background: white; border-radius: 50%;
+  box-shadow: var(--shadow-sm); transition: left 0.2s;
+}
+
+.tog input:checked + .tog-track::after { left: calc(100% - 15px); }
+
+.bypass-lbl {
+  font-size: 11.5px; font-weight: 500;
+  color: var(--text-secondary);
+  user-select: none;
+}
+
+.right-panel {
+  display: flex; flex-direction: column;
+  background: var(--cream-light);
+  overflow: hidden;
+}
+
+.chart-top {
+  padding: 12px 18px 10px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+  flex-shrink: 0;
+}
+
+.chart-top-left {}
+
+.chart-title {
+  font-size: 14px; font-weight: 600;
+  color: var(--text-primary); letter-spacing: -0.2px;
+}
+
+.chart-subtitle {
+  font-size: 10.5px; color: var(--text-muted); margin-top: 1px;
+}
+
+.chart-chips { display: flex; gap: 7px; align-items: center; }
+
+.chip {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10.5px; padding: 3px 9px;
+  border-radius: 20px; border: 1px solid;
+  display: flex; align-items: center; gap: 5px;
+  transition: all 0.2s;
+}
+
+.chip-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+.chip-fc { color: var(--sage-dark); border-color: var(--sage); background: rgba(155,176,143,0.1); }
+.chip-gain { color: var(--terracotta); border-color: var(--terracotta-light); background: rgba(184,92,80,0.08); }
+.chip-q { color: var(--wood); border-color: var(--wood-light); background: rgba(166,123,91,0.09); }
+
+.phase-btn {
+  padding: 4px 10px; font-size: 10.5px; font-weight: 600;
+  color: var(--text-muted);
+  background: var(--cream-dark); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); cursor: pointer; transition: all 0.2s;
+}
+
+.phase-btn.on {
+  color: var(--wood-dark);
+  background: rgba(212,184,150,0.4);
+  border-color: var(--wood);
+}
+
+.chart-area {
+  flex: 1; position: relative; padding: 8px 12px 6px;
+  min-height: 0;
+}
+
+.chart-area canvas { cursor: crosshair; }
+
+.drag-hint {
+  position: absolute; bottom: 10px; right: 16px;
+  font-size: 10px; color: var(--text-muted);
+  font-style: italic; pointer-events: none;
+  opacity: 0.7;
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.tab-view.on { animation: fadeUp 0.25s ease; }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="hdr-left">
+    <div class="hdr-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+      </svg>
+    </div>
+    <div class="hdr-text">
+      <h1>Procesos Espectrales</h1>
+      <p>Ecualizadores Shelving (Estante) &amp; Paramétric (Paramétrico) · Verio Aplicaciónes Didácticas</p>
+    </div>
+  </div>
+  <div class="hdr-right">
+    <div class="vu-strip" id="vuStrip"></div>
+    <span class="hdr-chip">v1.0</span>
+  </div>
+</header>
+
+<div class="app-body">
+  <div class="left-panel">
+    <div class="tabs-strip">
+      <button class="tab-btn on" data-tab="shelving">Shelving (EQ Estante)</button>
+      <button class="tab-btn" data-tab="parametric">Parametric (EQ Param.)</button>
+    </div>
+
+    <div class="panel-scroll">
+
+      <div class="tab-view on" id="tab-shelving">
+
+        <div class="card">
+          <div class="card-head">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+            <h3>Región del Espectro</h3>
+          </div>
+          <div class="card-body">
+            <div class="seg">
+              <button class="seg-btn on" data-type="lowshelf">↗ Low Shelf</button>
+              <button class="seg-btn" data-type="highshelf">High Shelf ↗</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+            <h3>Frecuencia de corte</h3>
+          </div>
+          <div class="card-body">
+            <div class="field">
+              <div class="field-top">
+                <span>Por defecto / Ingreso Manual</span>
+                <span class="val-pill" id="shFcPill">320 Hz</span>
+              </div>
+              <div class="freq-row">
+                <select id="shFcSel">
+                  <option value="40">40 Hz</option>
+                  <option value="80">80 Hz</option>
+                  <option value="160">160 Hz</option>
+                  <option value="320" selected>320 Hz</option>
+                  <option value="640">640 Hz</option>
+                  <option value="1280">1.28 kHz</option>
+                  <option value="2560">2.56 kHz</option>
+                  <option value="5120">5.12 kHz</option>
+                  <option value="10000">10 kHz</option>
+                  <option value="15000">15 kHz</option>
+                </select>
+                <input type="number" id="shFcNum" value="320" min="20" max="20000" step="1">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="20" x2="12" y2="10"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="6" y1="20" x2="6" y2="16"/></svg>
+            <h3>Ganancia</h3>
+          </div>
+          <div class="card-body">
+            <div class="stepper">
+              <button class="step-btn" id="shGainDec">−</button>
+              <div class="step-val" id="shGainVal">+6.0 dB</div>
+              <button class="step-btn" id="shGainInc">+</button>
+            </div>
+            <div class="gain-track">
+              <div class="gain-fill" id="shGainBar"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="stats-row">
+          <div class="stat-tile"><span class="lbl">Fc</span><span class="num" id="st-sh-fc">320 Hz</span></div>
+          <div class="stat-tile"><span class="lbl">Ganancia</span><span class="num" id="st-sh-g">+6.0</span></div>
+          <div class="stat-tile"><span class="lbl">1/2 de la G aplicada</span><span class="num" id="st-sh-h">+3.0</span></div>
+        </div>
+
+        <div class="tip-box">
+          <strong>Ecualizador Shelving (Estante)</strong>
+          Como etapa de Ganancia permite amplificar o atenuar una región del espectro por debajo (low shelf) o por encima (high shelf) de la frecuencia de corte. Una pendiente expresada en Q de aprox 0.707 replica el comportamiento Butterworth sin resonancia.
+        </div>
+      </div>
+
+      <div class="tab-view" id="tab-parametric">
+
+        <div class="card">
+          <div class="card-head">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+            <h3>Frecuencia central</h3>
+          </div>
+          <div class="card-body">
+            <div class="field">
+              <div class="field-top">
+                <span>Fc</span>
+                <span class="val-pill" id="peqFcPill">1000 Hz</span>
+              </div>
+              <div class="freq-solo">
+                <input type="number" id="peqFcNum" value="1000" min="20" max="20000" step="1">
+                <span class="unit">Hz</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="20" x2="12" y2="10"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="6" y1="20" x2="6" y2="16"/></svg>
+            <h3>Ganancia</h3>
+          </div>
+          <div class="card-body">
+            <div class="stepper">
+              <button class="step-btn" id="peqGainDec">−</button>
+              <div class="step-val" id="peqGainVal">−9.0 dB</div>
+              <button class="step-btn" id="peqGainInc">+</button>
+            </div>
+            <div class="gain-track">
+              <div class="gain-fill" id="peqGainBar"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+            <h3>Ancho de banda / Expresado en Oct. y en Q</h3>
+          </div>
+          <div class="card-body">
+            <div class="q-slider-wrap">
+              <div class="field-top">
+                <span>Factor de Calidad - Q</span>
+                <span class="val-pill" id="qPill">Q = 1.414</span>
+              </div>
+              <input type="range" class="styled-range" id="qSlider" min="0.1" max="20" step="0.01" value="1.414">
+            </div>
+            <div class="two-col">
+              <div class="sub-field">
+                <span class="sub-label">AB (Q)</span>
+                <input type="number" id="qNum" value="1.414" min="0.1" max="20" step="0.001">
+              </div>
+              <div class="sub-field">
+                <span class="sub-label">AB (Octavas)</span>
+                <input type="number" id="bwNum" value="1.000" min="0.01" max="10" step="0.001">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="stats-row">
+          <div class="stat-tile"><span class="lbl">Fc</span><span class="num" id="st-peq-fc">1 kHz</span></div>
+          <div class="stat-tile"><span class="lbl">Ganancia</span><span class="num" id="st-peq-g">−9.0</span></div>
+          <div class="stat-tile"><span class="lbl">AB expresado en Oct</span><span class="num" id="st-peq-bw">1.000</span></div>
+        </div>
+
+        <div class="tip-box">
+          <strong>EQ Paramétrico</strong>
+          Selecciona, a partir de sus parametros, una banda (o región del Espectro) de la Señal y aplica una Ganancia determinada. La relación Q ↔ Octavas es: AB=(2/ln2)·arcsenh(1/2Q).
+        </div>
+      </div>
+
+    </div>
+
+    <div class="audio-foot">
+      <button class="play-btn" id="playBtn">
+        <svg viewBox="0 0 24 24" fill="currentColor" id="playIco"><polygon points="5,3 19,12 5,21"/></svg>
+        <span id="playTxt">Reproducir Señal de Control (Ruido blanco)</span>
+      </button>
+      <div class="vol-row">
+        <span class="vol-lbl">Nivel de Monitoreo</span>
+        <input type="range" class="vol-range" id="volRange" min="0" max="0.5" step="0.01" value="0.1">
+        <span class="vol-val" id="volVal">20%</span>
+      </div>
+      <label class="bypass-row">
+        <div class="tog">
+          <input type="checkbox" id="bypassCk" checked>
+          <div class="tog-track"></div>
+        </div>
+        <span class="bypass-lbl" id="bypassLbl">EQ activo</span>
+      </label>
+    </div>
+  </div>
+
+  <div class="right-panel">
+    <div class="chart-top">
+      <div class="chart-top-left">
+        <div class="chart-title" id="chartTitle">Respuesta en frecuencia — Low Shelf (Shelving de Graves)</div>
+        <div class="chart-subtitle">Dominio de la frecuencia · escala logarítmica · 20 Hz – 20 kHz</div>
+      </div>
+      <div class="chart-chips">
+        <div class="chip chip-fc"><span class="chip-dot"></span><span id="chipFc">320 Hz</span></div>
+        <div class="chip chip-gain"><span class="chip-dot"></span><span id="chipGain">+6.0 dB</span></div>
+        <div class="chip chip-q" id="chipQWrap"><span class="chip-dot"></span><span id="chipQ">Q 0.707</span></div>
+        <button class="phase-btn" id="phaseBtn">fase φ</button>
+      </div>
+    </div>
+    <div class="chart-area">
+      <canvas id="mainChart"></canvas>
+      <div class="drag-hint"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const FS = 44100;
+
+let shType = 'lowshelf';
+let shFc = 320;
+let shGain = 6;
+let peqFc = 1000, peqGain = -9, peqQ = 1.414;
+let tab = 'shelving';
+let phaseOn = false;
+let dragMode = null;
+
+let aCtx = null;
+let noiseSrc = null, bqFilter = null;
+let gainNd = null, bypGain = null, procGain = null;
+let playing = false, bypass = false;
+
+let freqs = [];
+for (let i = 0; i < 350; i++) {
+  freqs.push(20.0 * Math.pow(1000.0, i / 349.0));
+}
+
+function qToOctaves(q) {
+  let half = 1.0 / (2.0 * q);
+  return (2.0 / Math.LN2) * Math.asinh(half);
+}
+
+function octavesToQ(bw) {
+  return 1.0 / (2.0 * Math.sinh((Math.LN2 / 2.0) * bw));
+}
+
+function shelfBiquad(fc, gainDb, kind, shelfQ) {
+  let Q = (shelfQ !== undefined) ? shelfQ : 0.707;
+  let linAmp = Math.pow(10.0, gainDb / 40.0);
+  let sqrtAmp = Math.sqrt(linAmp);
+  let omega = 2.0 * Math.PI * fc / FS;
+  let cosOm = Math.cos(omega);
+  let sinOm = Math.sin(omega);
+  let slope = sinOm / (2.0 * Q);
+  let twoSqrtSlope = 2.0 * sqrtAmp * slope;
+
+  let Ap1 = linAmp + 1.0;
+  let Am1 = linAmp - 1.0;
+
+  let b0, b1, b2, a0, a1, a2;
+
+  if (kind === 'lowshelf') {
+    b0 = linAmp * (Ap1 - Am1 * cosOm + twoSqrtSlope);
+    b1 = 2.0 * linAmp * (Am1 - Ap1 * cosOm);
+    b2 = linAmp * (Ap1 - Am1 * cosOm - twoSqrtSlope);
+    a0 = Ap1 + Am1 * cosOm + twoSqrtSlope;
+    a1 = -2.0 * (Am1 + Ap1 * cosOm);
+    a2 = Ap1 + Am1 * cosOm - twoSqrtSlope;
+  } else {
+    b0 = linAmp * (Ap1 + Am1 * cosOm + twoSqrtSlope);
+    b1 = -2.0 * linAmp * (Am1 + Ap1 * cosOm);
+    b2 = linAmp * (Ap1 + Am1 * cosOm - twoSqrtSlope);
+    a0 = Ap1 - Am1 * cosOm + twoSqrtSlope;
+    a1 = 2.0 * (Am1 - Ap1 * cosOm);
+    a2 = Ap1 - Am1 * cosOm - twoSqrtSlope;
+  }
+
+  return [
+    [b0 / a0, b1 / a0, b2 / a0],
+    [1.0, a1 / a0, a2 / a0]
+  ];
+}
+
+function peakBiquad(fc, gainDb, Q) {
+  let linAmp = Math.pow(10.0, gainDb / 40.0);
+  let omega = 2.0 * Math.PI * fc / FS;
+  let cosOmega = Math.cos(omega);
+  let sinOmega = Math.sin(omega);
+  let bandwidth = sinOmega / (2.0 * Q);
+
+  let b0 = 1.0 + bandwidth * linAmp;
+  let b1 = -2.0 * cosOmega;
+  let b2 = 1.0 - bandwidth * linAmp;
+  let a0 = 1.0 + bandwidth / linAmp;
+  let a1 = -2.0 * cosOmega;
+  let a2 = 1.0 - bandwidth / linAmp;
+
+  return [
+    [b0 / a0, b1 / a0, b2 / a0],
+    [1.0, a1 / a0, a2 / a0]
+  ];
+}
+
+function calcMagDb(bCoeffs, aCoeffs, fArray) {
+  let out = new Array(fArray.length);
+  for (let k = 0; k < fArray.length; k++) {
+    let w = 2.0 * Math.PI * fArray[k] / FS;
+    let cos1 = Math.cos(w);
+    let sin1 = Math.sin(w);
+    let cos2 = Math.cos(2.0 * w);
+    let sin2 = Math.sin(2.0 * w);
+
+    let numRe = bCoeffs[0] + bCoeffs[1] * cos1 + bCoeffs[2] * cos2;
+    let numIm = -(bCoeffs[1] * sin1 + bCoeffs[2] * sin2);
+    let denRe = aCoeffs[0] + aCoeffs[1] * cos1 + aCoeffs[2] * cos2;
+    let denIm = -(aCoeffs[1] * sin1 + aCoeffs[2] * sin2);
+
+    let msq = (numRe * numRe + numIm * numIm) / (denRe * denRe + denIm * denIm);
+    out[k] = 10.0 * Math.log10(msq);
+  }
+  return out;
+}
+
+function calcPhaseDeg(bCoeffs, aCoeffs, fArray) {
+  let out = new Array(fArray.length);
+  for (let k = 0; k < fArray.length; k++) {
+    let w = 2.0 * Math.PI * fArray[k] / FS;
+    let c1 = Math.cos(w), s1 = Math.sin(w);
+    let c2 = Math.cos(2.0 * w), s2 = Math.sin(2.0 * w);
+
+    let nRe = bCoeffs[0] + bCoeffs[1] * c1 + bCoeffs[2] * c2;
+    let nIm = -(bCoeffs[1] * s1 + bCoeffs[2] * s2);
+    let dRe = aCoeffs[0] + aCoeffs[1] * c1 + aCoeffs[2] * c2;
+    let dIm = -(aCoeffs[1] * s1 + aCoeffs[2] * s2);
+
+    out[k] = Math.atan2(nIm * dRe - nRe * dIm, nRe * dRe + nIm * dIm) * (180.0 / Math.PI);
+  }
+  return out;
+}
+
+function fmtFreq(f) {
+  if (f >= 1000) {
+    let khz = f / 1000;
+    return (f % 1000 === 0 ? khz.toFixed(0) : khz.toFixed(2)) + ' kHz';
+  }
+  return Math.round(f) + ' Hz';
+}
+
+function shortFreq(f) {
+  if (f >= 1000) return (f / 1000).toFixed(1) + 'k';
+  return '' + Math.round(f);
+}
+
+function fmtDb(g) {
+  return (g >= 0 ? '+' : '') + g.toFixed(1) + ' dB';
+}
+
+let handlePlugin = {
+  id: 'handleDraw',
+  afterDraw: function(chart) {
+    let c = chart.ctx;
+    let xScale = chart.scales.x;
+    let yScale = chart.scales.y;
+    let fc = tab === 'shelving' ? shFc : peqFc;
+    let gain = tab === 'shelving' ? shGain : peqGain;
+
+    let hx = xScale.getPixelForValue(fc);
+    let hy = yScale.getPixelForValue(gain);
+
+    c.save();
+    c.setLineDash([4, 5]);
+    c.lineWidth = 1;
+
+    c.strokeStyle = 'rgba(122,154,109,0.5)';
+    c.beginPath();
+    c.moveTo(hx, chart.chartArea.top);
+    c.lineTo(hx, chart.chartArea.bottom);
+    c.stroke();
+
+    c.strokeStyle = 'rgba(184,92,80,0.35)';
+    c.beginPath();
+    c.moveTo(chart.chartArea.left, hy);
+    c.lineTo(chart.chartArea.right, hy);
+    c.stroke();
+
+    if (tab === 'shelving' && Math.abs(gain) > 0.5) {
+      let halfY = yScale.getPixelForValue(gain / 2.0);
+      c.strokeStyle = 'rgba(166,123,91,0.3)';
+      c.beginPath();
+      c.moveTo(chart.chartArea.left, halfY);
+      c.lineTo(chart.chartArea.right, halfY);
+      c.stroke();
+    }
+
+    c.setLineDash([]);
+
+    let grad = c.createRadialGradient(hx, hy, 1, hx, hy, 10);
+    grad.addColorStop(0, '#D4847C');
+    grad.addColorStop(1, '#8B3A30');
+
+    c.beginPath();
+    c.arc(hx, hy, 9, 0, Math.PI * 2);
+    c.fillStyle = grad;
+    c.fill();
+    c.strokeStyle = 'rgba(255,255,255,0.85)';
+    c.lineWidth = 2;
+    c.stroke();
+
+    c.fillStyle = 'rgba(122,154,109,0.82)';
+    c.font = '500 10px JetBrains Mono, monospace';
+    c.textAlign = 'center';
+    c.fillText(shortFreq(fc), hx, chart.chartArea.bottom + 14);
+
+    c.restore();
+  }
+};
+
+Chart.register(handlePlugin);
+
+let cvs = document.getElementById('mainChart');
+
+const eqChart = new Chart(cvs, {
+  type: 'line',
+  data: {
+    labels: freqs,
+    datasets: [
+      {
+        label: 'Magnitud',
+        data: [],
+        borderColor: '#B85C50',
+        backgroundColor: function(ctx2) {
+          let g = ctx2.chart.ctx.createLinearGradient(0, 0, 0, ctx2.chart.height);
+          g.addColorStop(0, 'rgba(184,92,80,0.18)');
+          g.addColorStop(0.5, 'rgba(184,92,80,0.05)');
+          g.addColorStop(1, 'rgba(184,92,80,0)');
+          return g;
+        },
+        borderWidth: 2.5,
+        pointRadius: 0,
+        tension: 0.35,
+        fill: true,
+        yAxisID: 'y'
+      },
+      {
+        label: 'Fase',
+        data: [],
+        borderColor: '#A67B5B',
+        backgroundColor: 'transparent',
+        borderWidth: 1.5,
+        borderDash: [4, 3],
+        pointRadius: 0,
+        tension: 0.3,
+        fill: false,
+        hidden: true,
+        yAxisID: 'y2'
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    animation: { duration: 100, easing: 'easeOutQuart' },
+    interaction: { mode: 'index', intersect: false },
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        backgroundColor: 'rgba(44,36,32,0.93)',
+        titleColor: '#F5EDE4',
+        bodyColor: '#D4C8BC',
+        borderColor: '#5C544D',
+        borderWidth: 1,
+        padding: 10,
+        titleFont: { family: 'DM Sans', size: 11, weight: '600' },
+        bodyFont: { family: 'JetBrains Mono', size: 12 },
+        callbacks: {
+          title: function(items) {
+            let f = items[0].parsed.x;
+            if (f >= 1000) return (f / 1000).toFixed(2) + ' kHz';
+            return Math.round(f) + ' Hz';
+          },
+          label: function(item) {
+            if (item.datasetIndex === 0) return '  ' + item.parsed.y.toFixed(2) + ' dB';
+            return '  ' + item.parsed.y.toFixed(1) + '°';
+          }
+        }
+      }
+    },
+    scales: {
+      x: {
+        type: 'logarithmic', min: 20, max: 20000,
+        ticks: {
+          color: '#8A817A',
+          font: { family: 'JetBrains Mono', size: 9.5 },
+          maxRotation: 0,
+          callback: function(v) {
+            let marks = [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000];
+            if (!marks.includes(+v)) return '';
+            return +v >= 1000 ? (+v / 1000) + 'k' : v;
+          }
+        },
+        grid: { color: 'rgba(212,200,188,0.45)', drawBorder: false }
+      },
+      y: {
+        position: 'left',
+        ticks: {
+          color: '#8A817A',
+          font: { family: 'JetBrains Mono', size: 9.5 },
+          callback: function(v) { return (v > 0 ? '+' : '') + v + ' dB'; }
+        },
+        grid: {
+          color: function(ctx2) {
+            return ctx2.tick.value === 0 ? 'rgba(44,36,32,0.22)' : 'rgba(212,200,188,0.38)';
+          },
+          drawBorder: false
+        }
+      },
+      y2: {
+        position: 'right', display: false,
+        min: -200, max: 200,
+        ticks: {
+          color: '#A67B5B',
+          font: { family: 'JetBrains Mono', size: 9.5 },
+          callback: function(v) { return v + '°'; }
+        },
+        grid: { drawOnChartArea: false }
+      }
+    }
+  }
+});
+
+function redraw() {
+  let b, a;
+
+  if (tab === 'shelving') {
+    let coeffs = shelfBiquad(shFc, shGain, shType);
+    b = coeffs[0];
+    a = coeffs[1];
+  } else {
+    let coeffs = peakBiquad(peqFc, peqGain, peqQ);
+    b = coeffs[0];
+    a = coeffs[1];
+  }
+
+  let magData = calcMagDb(b, a, freqs);
+  let phaseData = calcPhaseDeg(b, a, freqs);
+  let currentGain = tab === 'shelving' ? shGain : peqGain;
+  let axisPad = Math.max(Math.abs(currentGain) + 7, 10);
+
+  eqChart.options.scales.y.min = -axisPad;
+  eqChart.options.scales.y.max = axisPad;
+  eqChart.data.datasets[0].data = magData;
+  eqChart.data.datasets[1].data = phaseData;
+  eqChart.data.datasets[1].hidden = !phaseOn;
+  eqChart.options.scales.y2.display = phaseOn;
+  eqChart.update();
+
+  updateHeaderChips();
+  updatePanelStats();
+  maybeUpdateFilter();
+}
+
+function updateHeaderChips() {
+  let fc = tab === 'shelving' ? shFc : peqFc;
+  let gain = tab === 'shelving' ? shGain : peqGain;
+
+  document.getElementById('chipFc').textContent = fmtFreq(fc);
+  document.getElementById('chipGain').textContent = fmtDb(gain);
+
+  let qText = tab === 'shelving' ? 'Q 0.707' : 'Q ' + peqQ.toFixed(3);
+  document.getElementById('chipQ').textContent = qText;
+
+  let titleEl = document.getElementById('chartTitle');
+  if (tab === 'shelving') {
+    let typeName = shType === 'lowshelf' ? 'Low Shelf' : 'High Shelf';
+    titleEl.textContent = 'Respuesta en frecuencia — ' + typeName;
+  } else {
+    titleEl.textContent = 'Respuesta en frecuencia — EQ Paramétrico';
+  }
+}
+
+function paintGainBar(barId, val, minVal, maxVal) {
+  let el = document.getElementById(barId);
+  let span = maxVal - minVal;
+  let pos = (val - minVal) / span;
+
+  if (val >= 0) {
+    el.style.left = '50%';
+    el.style.width = ((pos - 0.5) * 100).toFixed(1) + '%';
+    el.style.background = 'linear-gradient(90deg,#7A9A6D,#B85C50)';
+  } else {
+    el.style.left = (pos * 100).toFixed(1) + '%';
+    el.style.width = ((0.5 - pos) * 100).toFixed(1) + '%';
+    el.style.background = 'linear-gradient(90deg,#8B3A30,#7A9A6D)';
+  }
+}
+
+function updatePanelStats() {
+  if (tab === 'shelving') {
+    let fcStr = fmtFreq(shFc);
+    document.getElementById('shFcPill').textContent = fcStr;
+    document.getElementById('shGainVal').textContent = fmtDb(shGain);
+    document.getElementById('st-sh-fc').textContent = fcStr;
+
+    let gSign = shGain >= 0 ? '+' : '';
+    document.getElementById('st-sh-g').textContent = gSign + shGain.toFixed(1);
+
+    let halfG = shGain / 2.0;
+    document.getElementById('st-sh-h').textContent = (halfG >= 0 ? '+' : '') + halfG.toFixed(1);
+    paintGainBar('shGainBar', shGain, -15, 15);
+
+  } else {
+    let bwOct = qToOctaves(peqQ);
+    document.getElementById('peqFcPill').textContent = fmtFreq(peqFc);
+    document.getElementById('peqGainVal').textContent = fmtDb(peqGain);
+    document.getElementById('st-peq-fc').textContent = fmtFreq(peqFc);
+
+    let gSign = peqGain >= 0 ? '+' : '';
+    document.getElementById('st-peq-g').textContent = gSign + peqGain.toFixed(1);
+    document.getElementById('st-peq-bw').textContent = bwOct.toFixed(3);
+    paintGainBar('peqGainBar', peqGain, -24, 24);
+    document.getElementById('qPill').textContent = 'Q = ' + peqQ.toFixed(3);
+  }
+}
+
+document.querySelectorAll('.tab-btn').forEach(function(btn) {
+  btn.onclick = function() {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('on'));
+    document.querySelectorAll('.tab-view').forEach(v => v.classList.remove('on'));
+    this.classList.add('on');
+    tab = this.dataset.tab;
+    document.getElementById('tab-' + tab).classList.add('on');
+    redraw();
+  };
+});
+
+document.querySelectorAll('.seg-btn').forEach(function(b) {
+  b.addEventListener('click', function() {
+    document.querySelectorAll('.seg-btn').forEach(x => x.classList.remove('on'));
+    b.classList.add('on');
+    shType = b.dataset.type;
+    redraw();
+  });
+});
+
+document.getElementById('shFcSel').onchange = function() {
+  shFc = +this.value;
+  document.getElementById('shFcNum').value = shFc;
+  redraw();
+};
+
+document.getElementById('shFcNum').oninput = function() {
+  let parsed = parseFloat(this.value);
+  if (!isNaN(parsed) && parsed >= 20 && parsed <= 20000) {
+    shFc = parsed;
+    redraw();
+  }
+};
+
+let shDecTimer = null;
+document.getElementById('shGainDec').addEventListener('mousedown', function() {
+  if (shGain > -15) { shGain = Math.round((shGain - 1) * 10) / 10; redraw(); }
+  shDecTimer = setInterval(function() {
+    if (shGain > -15) { shGain = Math.round((shGain - 1) * 10) / 10; redraw(); }
+    else clearInterval(shDecTimer);
+  }, 120);
+});
+document.getElementById('shGainDec').addEventListener('mouseup', function() { clearInterval(shDecTimer); });
+document.getElementById('shGainDec').addEventListener('mouseleave', function() { clearInterval(shDecTimer); });
+
+let shIncTimer = null;
+document.getElementById('shGainInc').addEventListener('mousedown', function() {
+  if (shGain < 15) { shGain = Math.round((shGain + 1) * 10) / 10; redraw(); }
+  shIncTimer = setInterval(function() {
+    if (shGain < 15) { shGain = Math.round((shGain + 1) * 10) / 10; redraw(); }
+    else clearInterval(shIncTimer);
+  }, 120);
+});
+document.getElementById('shGainInc').addEventListener('mouseup', function() { clearInterval(shIncTimer); });
+document.getElementById('shGainInc').addEventListener('mouseleave', function() { clearInterval(shIncTimer); });
+
+let peqDecTimer = null;
+document.getElementById('peqGainDec').addEventListener('mousedown', function() {
+  if (peqGain > -24) { peqGain = Math.round((peqGain - 1) * 10) / 10; redraw(); }
+  peqDecTimer = setInterval(function() {
+    if (peqGain > -24) { peqGain = Math.round((peqGain - 1) * 10) / 10; redraw(); }
+    else clearInterval(peqDecTimer);
+  }, 120);
+});
+document.getElementById('peqGainDec').addEventListener('mouseup', function() { clearInterval(peqDecTimer); });
+document.getElementById('peqGainDec').addEventListener('mouseleave', function() { clearInterval(peqDecTimer); });
+
+let peqIncTimer = null;
+document.getElementById('peqGainInc').addEventListener('mousedown', function() {
+  if (peqGain < 24) { peqGain = Math.round((peqGain + 1) * 10) / 10; redraw(); }
+  peqIncTimer = setInterval(function() {
+    if (peqGain < 24) { peqGain = Math.round((peqGain + 1) * 10) / 10; redraw(); }
+    else clearInterval(peqIncTimer);
+  }, 120);
+});
+document.getElementById('peqGainInc').addEventListener('mouseup', function() { clearInterval(peqIncTimer); });
+document.getElementById('peqGainInc').addEventListener('mouseleave', function() { clearInterval(peqIncTimer); });
+
+document.getElementById('peqFcNum').oninput = function() {
+  let parsed = parseFloat(this.value);
+  if (!isNaN(parsed) && parsed >= 20 && parsed <= 20000) {
+    peqFc = parsed;
+    redraw();
+  }
+};
+
+document.getElementById('qSlider').addEventListener('input', function() {
+  peqQ = parseFloat(this.value);
+  document.getElementById('qNum').value = peqQ.toFixed(3);
+  document.getElementById('bwNum').value = qToOctaves(peqQ).toFixed(3);
+  redraw();
+});
+
+document.getElementById('qNum').oninput = function() {
+  let v = parseFloat(this.value);
+  if (!isNaN(v) && v >= 0.1 && v <= 20) {
+    peqQ = v;
+    document.getElementById('qSlider').value = v;
+    document.getElementById('bwNum').value = qToOctaves(v).toFixed(3);
+    redraw();
+  }
+};
+
+document.getElementById('bwNum').oninput = function() {
+  let v = parseFloat(this.value);
+  if (!isNaN(v) && v > 0 && v <= 10) {
+    peqQ = octavesToQ(v);
+    document.getElementById('qSlider').value = peqQ;
+    document.getElementById('qNum').value = peqQ.toFixed(3);
+    redraw();
+  }
+};
+
+document.getElementById('phaseBtn').addEventListener('click', function() {
+  phaseOn = !phaseOn;
+  this.classList.toggle('on', phaseOn);
+  redraw();
+});
+
+cvs.addEventListener('mousedown', function(e) {
+  let rect = cvs.getBoundingClientRect();
+  let mx = e.clientX - rect.left;
+  let my = e.clientY - rect.top;
+  let fc = tab === 'shelving' ? shFc : peqFc;
+  let gain = tab === 'shelving' ? shGain : peqGain;
+  let hx = eqChart.scales.x.getPixelForValue(fc);
+  let hy = eqChart.scales.y.getPixelForValue(gain);
+  let dist = Math.sqrt(Math.pow(mx - hx, 2) + Math.pow(my - hy, 2));
+  dragMode = dist < 16 ? 'both' : 'freq';
+  cvs.style.cursor = 'grabbing';
+  e.preventDefault();
+});
+
+cvs.addEventListener('mousemove', function(e) {
+  let rect = cvs.getBoundingClientRect();
+  let mx = e.clientX - rect.left;
+  let my = e.clientY - rect.top;
+
+  if (!dragMode) {
+    let fc = tab === 'shelving' ? shFc : peqFc;
+    let gain = tab === 'shelving' ? shGain : peqGain;
+    let hx = eqChart.scales.x.getPixelForValue(fc);
+    let hy = eqChart.scales.y.getPixelForValue(gain);
+    let dist = Math.sqrt(Math.pow(mx - hx, 2) + Math.pow(my - hy, 2));
+    cvs.style.cursor = dist < 16 ? 'grab' : 'crosshair';
+    return;
+  }
+
+  let rawFc = eqChart.scales.x.getValueForPixel(mx);
+  let rawGain = eqChart.scales.y.getValueForPixel(my);
+  let clampedFc = Math.max(20, Math.min(20000, rawFc));
+
+  if (tab === 'shelving') {
+    shFc = clampedFc;
+    if (dragMode === 'both') {
+      shGain = Math.max(-15, Math.min(15, Math.round(rawGain * 10) / 10));
+    }
+    document.getElementById('shFcNum').value = Math.round(shFc);
+  } else {
+    peqFc = clampedFc;
+    if (dragMode === 'both') {
+      peqGain = Math.max(-24, Math.min(24, Math.round(rawGain * 10) / 10));
+    }
+    document.getElementById('peqFcNum').value = Math.round(peqFc);
+  }
+  redraw();
+});
+
+cvs.addEventListener('mouseup', function() { dragMode = null; cvs.style.cursor = 'crosshair'; });
+cvs.addEventListener('mouseleave', function() { dragMode = null; cvs.style.cursor = 'crosshair'; });
+
+function buildNoise() {
+  let seconds = 4;
+  let buf = aCtx.createBuffer(1, FS * seconds, FS);
+  let ch = buf.getChannelData(0);
+  for (let i = 0; i < ch.length; i++) {
+    ch[i] = Math.random() * 2 - 1;
+  }
+  return buf;
+}
+
+function startAudio() {
+  if (!aCtx) {
+    aCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: FS });
+  }
+  if (aCtx.state === 'suspended') aCtx.resume();
+
+  gainNd = aCtx.createGain();
+  gainNd.gain.value = parseFloat(document.getElementById('volRange').value);
+
+  bqFilter = aCtx.createBiquadFilter();
+  bqFilter.type = tab === 'shelving' ? shType : 'peaking';
+  bqFilter.frequency.value = tab === 'shelving' ? shFc : peqFc;
+  bqFilter.gain.value = tab === 'shelving' ? shGain : peqGain;
+  bqFilter.Q.value = peqQ;
+
+  bypGain = aCtx.createGain();
+  procGain = aCtx.createGain();
+  bypGain.gain.value = bypass ? 1 : 0;
+  procGain.gain.value = bypass ? 0 : 1;
+
+  noiseSrc = aCtx.createBufferSource();
+  noiseSrc.buffer = buildNoise();
+  noiseSrc.loop = true;
+
+  noiseSrc.connect(bqFilter);
+  bqFilter.connect(procGain);
+  noiseSrc.connect(bypGain);
+  procGain.connect(gainNd);
+  bypGain.connect(gainNd);
+  gainNd.connect(aCtx.destination);
+
+  noiseSrc.start();
+}
+
+function stopAudio() {
+  if (noiseSrc) {
+    try { noiseSrc.stop(); } catch(err) {}
+    noiseSrc = null;
+  }
+  if (bqFilter) { bqFilter.disconnect(); bqFilter = null; }
+  if (gainNd) { gainNd.disconnect(); gainNd = null; }
+  bypGain = null;
+  procGain = null;
+}
+
+function maybeUpdateFilter() {
+  if (!bqFilter || !playing) return;
+  let fc = tab === 'shelving' ? shFc : peqFc;
+  let g = tab === 'shelving' ? shGain : peqGain;
+  let now = aCtx.currentTime;
+  bqFilter.frequency.setTargetAtTime(fc, now, 0.008);
+  bqFilter.gain.setTargetAtTime(g, now, 0.008);
+  if (tab === 'parametric') {
+    bqFilter.Q.setTargetAtTime(peqQ, now, 0.008);
+  }
+}
+
+document.getElementById('playBtn').addEventListener('click', function() {
+  if (playing) {
+    stopAudio();
+    playing = false;
+    document.getElementById('playBtn').classList.remove('active');
+    document.getElementById('playTxt').textContent = 'Reproducir Señal de Control (Ruido blanco)';
+    document.getElementById('playIco').innerHTML = '<polygon points="5,3 19,12 5,21"/>';
+  } else {
+    startAudio();
+    playing = true;
+    document.getElementById('playBtn').classList.add('active');
+    document.getElementById('playTxt').textContent = 'Pausar';
+    document.getElementById('playIco').innerHTML = '<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>';
+  }
+});
+
+document.getElementById('volRange').addEventListener('input', function() {
+  let v = parseFloat(this.value);
+  document.getElementById('volVal').textContent = Math.round(v / 0.5 * 100) + '%';
+  if (gainNd) gainNd.gain.setTargetAtTime(v, aCtx.currentTime, 0.01);
+});
+
+document.getElementById('bypassCk').addEventListener('change', function() {
+  bypass = !this.checked;
+  document.getElementById('bypassLbl').textContent = bypass ? 'EQ en bypass' : 'EQ activo';
+  if (bypGain && procGain && aCtx) {
+    let t = aCtx.currentTime;
+    bypGain.gain.setTargetAtTime(bypass ? 1 : 0, t, 0.01);
+    procGain.gain.setTargetAtTime(bypass ? 0 : 1, t, 0.01);
+  }
+});
+
+let vuEl = document.getElementById('vuStrip');
+for (let i = 0; i < 14; i++) {
+  let bar = document.createElement('div');
+  bar.className = 'vu-bar-el';
+  let h = 3 + i * 1.1;
+  let col = '#9BB08F';
+  if (i >= 9) col = '#D4B896';
+  if (i >= 12) col = '#B85C50';
+  bar.style.cssText = 'width:4px;height:' + h.toFixed(1) + 'px;background:' + col + ';min-height:2px';
+  vuEl.appendChild(bar);
+}
+
+function animVU() {
+  requestAnimationFrame(animVU);
+  let bars = vuEl.children;
+  let n = bars.length;
+  if (!playing) {
+    for (let i = 0; i < n; i++) bars[i].style.opacity = '0.18';
+    return;
+  }
+  let t = Date.now() / 1000.0;
+  for (let i = 0; i < n; i++) {
+    let act = Math.max(0, Math.sin(t * 4.1 + i * 0.55) * 0.55 + 0.45);
+    bars[i].style.opacity = act > (i / n) ? '1' : '0.12';
+  }
+}
+animVU();
+
+updatePanelStats();
+redraw();
+</script>
+</body>
+</html>
